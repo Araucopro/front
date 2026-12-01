@@ -240,9 +240,9 @@ export const navItems: NavigationItem[] = [
             {
                 id: "company",
                 label: "Empresa",
+                route: "/home/empresa",
                 icon: FaBuilding,
                 iconClassName: "text-[#47738f]",
-                status: "coming-soon",
             },
             {
                 id: "stores",
