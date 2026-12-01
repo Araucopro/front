@@ -1,6 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useTransition } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { approveExpense } from "@/actions/expenses/approveExpense"
 import { deleteExpense } from "@/actions/expenses/deleteExpense"
 import { getExpenseById } from "@/actions/expenses/getExpenseById"
@@ -15,6 +16,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { IExpense } from "@/interfaces/expenses/IExpense"
 import type { DiarioCategoria, IDiario, IDiarioMovimiento } from "@/interfaces/reports/IDiario"
 import type { IStore } from "@/interfaces/stores/IStore"
+import { resolveAccessibleStoreID } from "@/lib/store-access"
+import { useTienda } from "@/stores/tienda.store"
 import { Edit, Loader2, Receipt, Search, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -23,6 +26,8 @@ import {
     ORIGEN_LABELS,
     formatMesLabel,
     getCurrentMes,
+    isDiarioCategoria,
+    isValidMes,
 } from "./diario.utils"
 
 type CategoriaFilter = DiarioCategoria | "ALL"
@@ -34,13 +39,24 @@ interface DiarioClientProps {
     loadError?: string
 }
 
-const ALL_STORES = "ALL"
+const ALL_STORES = "all"
 const ALL_CATEGORIES = "ALL"
 
 export default function DiarioClient({ initialMes, initialStoreId, stores, loadError }: DiarioClientProps) {
-    const [mes, setMes] = useState(initialMes || getCurrentMes())
-    const [storeId, setStoreId] = useState(initialStoreId || ALL_STORES)
-    const [categoria, setCategoria] = useState<CategoriaFilter>(ALL_CATEGORIES)
+    const router = useRouter()
+    const pathname = usePathname()
+    const searchParams = useSearchParams()
+    const [isNavigating, startTransition] = useTransition()
+    const setStoreSelected = useTienda((state) => state.setStoreSelected)
+    const mesParam = searchParams.get("mes")
+    const requestedStoreID = searchParams.get("storeID") ?? initialStoreId
+    const categoriaParam = searchParams.get("categoria")
+    const mes = isValidMes(mesParam) ? mesParam : initialMes || getCurrentMes()
+    const storeId = requestedStoreID === ALL_STORES
+        ? ALL_STORES
+        : resolveAccessibleStoreID(requestedStoreID, stores) || ALL_STORES
+    const categoria = isDiarioCategoria(categoriaParam) ? categoriaParam : ALL_CATEGORIES
+    const [reloadKey, setReloadKey] = useState(0)
     const [search, setSearch] = useState("")
     const [data, setData] = useState<IDiario | null>(null)
     const [isLoading, setIsLoading] = useState(true)
@@ -50,38 +66,51 @@ export default function DiarioClient({ initialMes, initialStoreId, stores, loadE
     const [editingExpense, setEditingExpense] = useState<IExpense | null>(null)
     const [isDialogOpen, setIsDialogOpen] = useState(false)
 
-    useEffect(() => {
-        if (initialMes) setMes(initialMes)
-    }, [initialMes])
+    const updateFilters = (updates: { mes?: string; storeID?: string; categoria?: CategoriaFilter }) => {
+        const params = new URLSearchParams(searchParams.toString())
+        params.set("mes", updates.mes ?? mes)
+        params.set("storeID", updates.storeID ?? storeId)
+        const nextCategoria = updates.categoria ?? categoria
+        if (nextCategoria === ALL_CATEGORIES) params.delete("categoria")
+        else params.set("categoria", nextCategoria)
+
+        startTransition(() => {
+            router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+        })
+    }
+
+    const refreshDiario = () => setReloadKey((current) => current + 1)
 
     useEffect(() => {
-        if (initialStoreId) setStoreId(initialStoreId)
-    }, [initialStoreId])
+        setStoreSelected(stores.find((store) => store.storeID === storeId) ?? null)
+    }, [storeId, stores, setStoreSelected])
 
-    const loadDiario = useCallback(async () => {
-        setIsLoading(true)
-        setError(null)
-        try {
-            const response = await getDiario(
-                mes,
-                storeId === ALL_STORES ? undefined : storeId,
-                categoria === ALL_CATEGORIES ? undefined : categoria,
-            )
-            setData(response)
-        } catch (fetchError) {
-            console.error("DiarioClient: error fetching diario", fetchError)
+    useEffect(() => {
+        let active = true
+        const loadDiario = async () => {
+            setIsLoading(true)
             setData(null)
-            setError(
-                "No fue posible cargar el Diario Contable. Si el servidor aún no tiene el endpoint (PR #31 del back sin unir), la página no puede mostrar datos todavía.",
-            )
-        } finally {
-            setIsLoading(false)
+            setError(null)
+            try {
+                const response = await getDiario(
+                    mes,
+                    storeId === ALL_STORES ? undefined : storeId,
+                    categoria === ALL_CATEGORIES ? undefined : categoria,
+                )
+                if (active) setData(response)
+            } catch (fetchError) {
+                if (!active) return
+                console.error("DiarioClient: error fetching diario", fetchError)
+                setError("No fue posible cargar el Diario Contable. Intenta nuevamente.")
+            } finally {
+                if (active) setIsLoading(false)
+            }
         }
-    }, [mes, storeId, categoria])
-
-    useEffect(() => {
         loadDiario()
-    }, [loadDiario])
+        return () => {
+            active = false
+        }
+    }, [mes, storeId, categoria, reloadKey])
 
     const filteredMovements = useMemo(() => {
         const query = search.trim().toLowerCase()
@@ -105,7 +134,7 @@ export default function DiarioClient({ initialMes, initialStoreId, stores, loadE
         try {
             await approveExpense(movement.gastoId)
             toast.success("Gasto aprobado correctamente")
-            await loadDiario()
+            refreshDiario()
         } catch (approveError) {
             toast.error(approveError instanceof Error ? approveError.message : "No se pudo aprobar el gasto")
         } finally {
@@ -125,10 +154,10 @@ export default function DiarioClient({ initialMes, initialStoreId, stores, loadE
         }
     }
 
-    const handleSaved = async () => {
+    const handleSaved = () => {
         setIsDialogOpen(false)
         setEditingExpense(null)
-        await loadDiario()
+        refreshDiario()
     }
 
     const handleDelete = async (movement: IDiarioMovimiento) => {
@@ -137,7 +166,7 @@ export default function DiarioClient({ initialMes, initialStoreId, stores, loadE
             await deleteExpense(movement.gastoId)
             toast.success("Gasto eliminado correctamente")
             setConfirmingDeleteId(null)
-            await loadDiario()
+            refreshDiario()
         } catch (deleteError) {
             toast.error(deleteError instanceof Error ? deleteError.message : "No se pudo eliminar el gasto")
         }
@@ -180,13 +209,20 @@ export default function DiarioClient({ initialMes, initialStoreId, stores, loadE
                         <Input
                             type="month"
                             value={mes}
-                            onChange={(event) => setMes(event.target.value)}
+                            onChange={(event) => {
+                                if (isValidMes(event.target.value)) updateFilters({ mes: event.target.value })
+                            }}
+                            disabled={isNavigating}
                             className="w-full lg:w-48"
                         />
                     </label>
                     <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         Tienda
-                        <Select value={storeId} onValueChange={setStoreId}>
+                        <Select
+                            value={storeId}
+                            onValueChange={(value) => updateFilters({ storeID: value })}
+                            disabled={isNavigating}
+                        >
                             <SelectTrigger className="w-full lg:w-56">
                                 <SelectValue placeholder="Todas las tiendas" />
                             </SelectTrigger>
@@ -202,7 +238,11 @@ export default function DiarioClient({ initialMes, initialStoreId, stores, loadE
                     </label>
                     <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         Categoría
-                        <Select value={categoria} onValueChange={(value) => setCategoria(value as CategoriaFilter)}>
+                        <Select
+                            value={categoria}
+                            onValueChange={(value) => updateFilters({ categoria: value as CategoriaFilter })}
+                            disabled={isNavigating}
+                        >
                             <SelectTrigger className="w-full lg:w-64">
                                 <SelectValue placeholder="Todas las categorías" />
                             </SelectTrigger>
@@ -229,7 +269,7 @@ export default function DiarioClient({ initialMes, initialStoreId, stores, loadE
                 </div>
             </section>
 
-            {isLoading ? (
+            {isLoading || isNavigating ? (
                 <div className="flex items-center justify-center rounded-lg border border-slate-200 bg-white py-16 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                     <Loader2 className="mr-3 h-6 w-6 animate-spin text-cyan-500" />
                     <span className="text-sm text-slate-500 dark:text-slate-400">Cargando Diario Contable...</span>

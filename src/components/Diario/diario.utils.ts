@@ -1,4 +1,5 @@
 import type { DiarioCategoria, DiarioDireccion, DiarioOrigen } from "@/interfaces/reports/IDiario"
+import { getChileYYYYMMDD } from "@/utils/chile-date"
 
 export const CATEGORIA_LABELS: Record<DiarioCategoria, string> = {
     VENTA: "Ventas",
@@ -37,10 +38,13 @@ const MESES = [
     "diciembre",
 ]
 
-export const getCurrentMes = () => {
-    const now = new Date()
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
-}
+export const getCurrentMes = () => getChileYYYYMMDD(new Date()).slice(0, 7)
+
+export const isValidMes = (value?: string | null): value is string =>
+    Boolean(value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value))
+
+export const isDiarioCategoria = (value?: string | null): value is DiarioCategoria =>
+    Boolean(value && Object.prototype.hasOwnProperty.call(CATEGORIA_LABELS, value))
 
 export const formatMesLabel = (mes: string) => {
     const [year, month] = mes.split("-").map(Number)
