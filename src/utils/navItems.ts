@@ -3,6 +3,7 @@ import {
     FaBalanceScale,
     FaBell,
     FaBook,
+    FaBookOpen,
     FaBox,
     FaBuilding,
     FaChartBar,
@@ -181,6 +182,13 @@ export const navItems: NavigationItem[] = [
         route: "/home/expenses",
         icon: FaMoneyBillWave,
         iconClassName: "text-[#16a66a]",
+    },
+    {
+        id: "diario",
+        label: "Diario Contable",
+        route: "/home/diario",
+        icon: FaBookOpen,
+        iconClassName: "text-[#0e7490]",
     },
     {
         id: "kpis",
