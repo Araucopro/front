@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useTransition } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { getStoreById } from "@/actions/stores/getStoreById"
 import { updateStore } from "@/actions/stores/updateStore"
 import { Button } from "@/components/ui/button"
@@ -9,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { RutInput } from "@/components/ui/rut-input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { IStore } from "@/interfaces/stores/IStore"
+import useQueryParams from "@/hooks/useQueryParams"
 import { getStoreTypeLabel } from "@/lib/storeTypes"
 import { useTienda } from "@/stores/tienda.store"
 import { Building, Loader2, Save } from "lucide-react"
@@ -47,6 +49,10 @@ const isValidUrl = (value: string) => {
 }
 
 export default function EmpresaClient({ stores, initialStore, loadError }: EmpresaClientProps) {
+    const router = useRouter()
+    const pathname = usePathname()
+    const { createQueryParam } = useQueryParams()
+    const [isNavigating, startTransition] = useTransition()
     const { setStoreSelected, replaceStore } = useTienda()
     const [selectedStoreId, setSelectedStoreId] = useState(initialStore?.storeID ?? "")
     const [store, setStore] = useState<IStore | null>(initialStore)
@@ -80,13 +86,16 @@ export default function EmpresaClient({ stores, initialStore, loadError }: Empre
     useEffect(() => {
         setStore(initialStore)
         setSelectedStoreId(initialStore?.storeID ?? "")
-        if (initialStore) fillForm(initialStore)
-    }, [initialStore])
+        if (initialStore) {
+            fillForm(initialStore)
+            setStoreSelected(initialStore)
+        }
+    }, [initialStore, setStoreSelected])
 
     const handleStoreChange = async (storeID: string) => {
         const next = stores.find((item) => item.storeID === storeID) ?? null
-        setSelectedStoreId(storeID)
         if (!next) return
+        setSelectedStoreId(storeID)
         setIsLoadingStore(true)
         try {
             const fresh = await getStoreById(storeID)
@@ -99,6 +108,9 @@ export default function EmpresaClient({ stores, initialStore, loadError }: Empre
             fillForm(next)
             setStoreSelected(next)
         } finally {
+            startTransition(() => {
+                router.replace(`${pathname}?${createQueryParam("storeID", storeID)}`, { scroll: false })
+            })
             setIsLoadingStore(false)
         }
     }
@@ -200,7 +212,7 @@ export default function EmpresaClient({ stores, initialStore, loadError }: Empre
                                 <Select
                                     value={selectedStoreId}
                                     onValueChange={handleStoreChange}
-                                    disabled={isLoadingStore || isSaving}
+                                    disabled={isLoadingStore || isNavigating || isSaving}
                                 >
                                     <SelectTrigger id="empresa-tienda" className="w-full">
                                         <SelectValue placeholder="Selecciona una tienda" />
@@ -218,7 +230,7 @@ export default function EmpresaClient({ stores, initialStore, loadError }: Empre
                     </div>
                 </div>
 
-                {isLoadingStore ? (
+                {isLoadingStore || isNavigating ? (
                     <div className="flex items-center justify-center py-20">
                         <Loader2 className="h-8 w-8 animate-spin text-[#47738f]" />
                         <span className="ml-2 text-slate-500">Cargando tienda...</span>
