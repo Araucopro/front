@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { persist } from "zustand/middleware"
 import { toast } from "sonner"
 import { useTienda } from "./tienda.store"
 import { IStoreProduct } from "@/interfaces/products/IProductVariation"
@@ -54,7 +55,13 @@ interface SaleState {
     }
 }
 
-export const useSaleStore = create<SaleState>((set, get) => ({
+// El carrito persiste en el navegador (solo los productos): si la sesión
+// vence a mitad de una venta y la vendedora vuelve a entrar, la venta
+// sigue donde quedó en vez de perderse. Al cerrar sesión el carrito se
+// vacía igual que antes (useAuth.logout llama a clearCart).
+export const useSaleStore = create(
+    persist<SaleState>(
+        (set, get) => ({
     cartItems: [],
     loading: false,
     actions: {
@@ -153,4 +160,13 @@ export const useSaleStore = create<SaleState>((set, get) => ({
             set({ cartItems: [] })
         },
     },
-}))
+        }),
+        {
+            name: "sale-cart-storage",
+            // Solo se guardan los productos; el resto (loading, actions) lo
+            // pone el store al arrancar. El cast es solo de tipos: lo que
+            // se guarda en localStorage es únicamente cartItems.
+            partialize: (state) => ({ cartItems: state.cartItems }) as SaleState,
+        },
+    ),
+)
