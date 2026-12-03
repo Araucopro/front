@@ -12,7 +12,26 @@
  * const user = await fetcher<User>(`${API_URL}/users/123`);
  */
 
-import { getClientAuthToken } from "@/lib/auth-session"
+import { AUTH_COOKIE_NAME, AUTH_SESSION_COOKIE_NAME, getClientAuthToken } from "@/lib/auth-session"
+
+/**
+ * Llamadas de inicio de sesión: un 401 aquí significa credenciales
+ * incorrectas, no una sesión vencida, así que nunca redirigen al login.
+ */
+const isLoginRequest = (url: string) => url.includes("/auth/login") || url.includes("/master/login")
+
+/**
+ * Borra las cookies de sesión legibles desde el navegador para que la
+ * página de login no rebote de vuelta a /home con una sesión muerta.
+ * La cookie se creó con path=/ y SameSite=Lax (y Secure en producción),
+ * así que se borra con los mismos atributos.
+ */
+const clearClientSessionCookies = () => {
+    const secure = window.location.protocol === "https:" ? "; Secure" : ""
+    for (const name of [AUTH_COOKIE_NAME, AUTH_SESSION_COOKIE_NAME]) {
+        document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax${secure}`
+    }
+}
 
 const getServerToken = async (): Promise<string | null> => {
     try {
@@ -46,6 +65,22 @@ export const fetcher = async <T>(url: string, options: RequestInit = {}): Promis
         cache: "no-store",
         next: { revalidate: 0 },
     })
+
+    // Sesión muerta (cookie vencida a las 24 h o JWT vencido): sin esto la
+    // pantalla se queda como si nada, cada cálculo falla con
+    // "Token not provided" y el "Reintentar cálculo" nunca puede funcionar.
+    // Mejor llevar a la vendedora al login con aviso, que es lo que
+    // arregla el problema. Solo en el navegador: en el servidor no hay
+    // a dónde redirigir y el error se propaga como antes.
+    if (
+        typeof window !== "undefined" &&
+        !response.ok &&
+        response.status === 401 &&
+        !isLoginRequest(url)
+    ) {
+        clearClientSessionCookies()
+        window.location.assign("/login?session=expired")
+    }
 
     let data
     try {

@@ -7,7 +7,7 @@ import { flushSync } from "react-dom"
 import LoginForm from "@/components/Login/LoginForm"
 import useDarkMode from "@/hooks/useDarkMode"
 
-export default function LoginScreen() {
+export default function LoginScreen({ sessionExpired = false }: { sessionExpired?: boolean }) {
     const { isDarkMode, setIsDarkMode } = useDarkMode()
 
     const handleThemeToggle = () => {
@@ -114,6 +114,15 @@ export default function LoginScreen() {
                 </p>
 
                 <div className="mt-7">
+                    {sessionExpired && (
+                        <p
+                            role="alert"
+                            className="mb-4 rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200"
+                        >
+                            Tu sesión venció. Vuelve a entrar con tu correo y contraseña para seguir
+                            vendiendo.
+                        </p>
+                    )}
                     <LoginForm />
                 </div>
             </motion.div>
