@@ -65,9 +65,10 @@ export default function PreBalanceClient({ initialAnio, initialStoreId, stores, 
     const [data, setData] = useState<IPreBalance | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-    const [isEditingDatos, setIsEditingDatos] = useState(false)
+    const [datosContext, setDatosContext] = useState<{ anio: number; storeId: string } | null>(null)
     const [datosForm, setDatosForm] = useState<Record<string, string>>({})
     const [isSavingDatos, setIsSavingDatos] = useState(false)
+    const isEditingDatos = datosContext?.anio === anio && datosContext.storeId === storeId
     const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false)
     const [editingAsset, setEditingAsset] = useState<IFixedAsset | null>(null)
     const [assetForm, setAssetForm] = useState({
@@ -96,6 +97,11 @@ export default function PreBalanceClient({ initialAnio, initialStoreId, stores, 
     useEffect(() => {
         setStoreSelected(stores.find((store) => store.storeID === storeId) ?? null)
     }, [storeId, stores, setStoreSelected])
+
+    useEffect(() => {
+        setDatosContext(null)
+        setDatosForm({})
+    }, [anio, storeId])
 
     useEffect(() => {
         let active = true
@@ -127,7 +133,7 @@ export default function PreBalanceClient({ initialAnio, initialStoreId, stores, 
         storeId === ALL_STORES ? undefined : stores.find((store) => store.storeID === storeId)?.name
 
     const openDatosForm = () => {
-        if (!data) return
+        if (!data || isLoading || isNavigating) return
         setDatosForm({
             capitalSocial: String(data.datos.capitalSocial),
             remanenteIvaAnterior: String(data.datos.remanenteIvaAnterior),
@@ -137,26 +143,30 @@ export default function PreBalanceClient({ initialAnio, initialStoreId, stores, 
             honorariosAdicionales: String(data.datos.honorariosAdicionales),
             reservas: String(data.datos.reservas),
         })
-        setIsEditingDatos(true)
+        setDatosContext({ anio, storeId })
     }
 
     const handleSaveDatos = async () => {
+        if (!isEditingDatos || !datosContext || isSavingDatos || isLoading || isNavigating) return
+
         const payload: IUpsertPreBalanceDatos = {
-            anio,
-            ...(storeId !== ALL_STORES ? { storeId } : {}),
-            capitalSocial: parseMonto(datosForm.capitalSocial ?? ""),
-            remanenteIvaAnterior: parseMonto(datosForm.remanenteIvaAnterior ?? ""),
-            utilidadesAcumuladas: parseMonto(datosForm.utilidadesAcumuladas ?? ""),
-            clientes: parseMonto(datosForm.clientes ?? ""),
-            proveedores: parseMonto(datosForm.proveedores ?? ""),
-            honorariosAdicionales: parseMonto(datosForm.honorariosAdicionales ?? ""),
-            reservas: parseMonto(datosForm.reservas ?? ""),
+            anio: datosContext.anio,
+            ...(datosContext.storeId !== ALL_STORES ? { storeId: datosContext.storeId } : {}),
+        }
+        for (const field of DATOS_PERIODO_FIELDS) {
+            const rawValue = datosForm[field.key]?.trim() ?? ""
+            const value = rawValue === "" ? 0 : parseMonto(rawValue)
+            if (value === undefined || (field.key !== "utilidadesAcumuladas" && value < 0)) {
+                toast.error(`${field.label}: ingresa un monto válido`)
+                return
+            }
+            payload[field.key] = value
         }
         setIsSavingDatos(true)
         try {
             await upsertPreBalanceDatos(payload)
             toast.success("Datos del período guardados correctamente")
-            setIsEditingDatos(false)
+            setDatosContext((current) => current === datosContext ? null : current)
             refreshPreBalance()
         } catch (saveError) {
             toast.error(saveError instanceof Error ? saveError.message : "No se pudieron guardar los datos del período")
@@ -527,7 +537,7 @@ export default function PreBalanceClient({ initialAnio, initialStoreId, stores, 
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        onClick={() => setIsEditingDatos(false)}
+                                        onClick={() => setDatosContext(null)}
                                         disabled={isSavingDatos}
                                     >
                                         Cancelar
