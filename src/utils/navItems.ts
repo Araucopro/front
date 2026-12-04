@@ -207,9 +207,9 @@ export const navItems: NavigationItem[] = [
     {
         id: "pre-balance",
         label: "Pre-Balance",
+        route: "/home/pre-balance",
         icon: FaBalanceScale,
         iconClassName: "text-[#f59e0b]",
-        status: "coming-soon",
     },
     {
         id: "reports",
