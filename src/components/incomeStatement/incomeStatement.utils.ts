@@ -1,4 +1,4 @@
-import { IIncomeStatementMonth, IIncomeStatementTotals } from "@/interfaces/reports/IIncomeStatement"
+import type { IIncomeStatementMonth, IIncomeStatementTotals } from "@/interfaces/reports/IIncomeStatement"
 
 export const CLP = new Intl.NumberFormat("es-CL", {
     style: "currency",
@@ -10,7 +10,7 @@ export const formatCurrency = (value: number) => CLP.format(value)
 
 export const formatPercent = (value: number) => `${value.toFixed(1)}%`
 
-export const getGrossIncome = (totals: IIncomeStatementTotals) => totals.salesIncome + totals.purchaseOrdersIncome
+export const getGrossIncome = (totals: IIncomeStatementTotals) => totals.salesIncome
 
 export const getNetMargin = (totals: IIncomeStatementTotals) => {
     const grossIncome = getGrossIncome(totals)
@@ -18,7 +18,7 @@ export const getNetMargin = (totals: IIncomeStatementTotals) => {
 }
 
 export const getMonthsWithMovement = (months: IIncomeStatementMonth[]) =>
-    months.filter((month) => month.salesIncome !== 0 || month.purchaseOrdersIncome !== 0 || month.expenses !== 0)
+    months.filter((month) => month.salesIncome !== 0 || month.purchases !== 0 || month.expenses !== 0)
 
 export const getPeakMonth = (months: IIncomeStatementMonth[]) =>
     months.reduce<IIncomeStatementMonth | null>((best, current) => {

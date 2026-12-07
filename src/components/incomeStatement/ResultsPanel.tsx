@@ -21,7 +21,7 @@ export default function ResultsPanel({ grossIncome, averageNet, totals }: Result
 
             <div className="mt-4 space-y-3">
                 <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 dark:bg-slate-800/70">
-                    <span className="text-sm text-slate-600 dark:text-slate-300">Ingreso bruto anual</span>
+                    <span className="text-sm text-slate-600 dark:text-slate-300">Ventas anuales sin IVA</span>
                     <span className="text-sm font-semibold text-slate-900 dark:text-white">
                         {formatCurrency(grossIncome)}
                     </span>

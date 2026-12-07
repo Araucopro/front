@@ -18,7 +18,7 @@ export default function TotalsCards({ totals, grossIncome, margin }: TotalsCards
     return (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <Card
-                label="Ingresos brutos"
+                label="Ingresos por ventas sin IVA"
                 value={formatCurrency(grossIncome)}
                 tone="border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
             />
@@ -28,8 +28,8 @@ export default function TotalsCards({ totals, grossIncome, margin }: TotalsCards
                 tone="border-cyan-200 bg-cyan-50 text-cyan-900 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-100"
             />
             <Card
-                label="Órdenes de Compra"
-                value={formatCurrency(totals?.purchaseOrdersIncome ?? 0)}
+                label="Compras a proveedores"
+                value={formatCurrency(totals?.purchases ?? 0)}
                 tone="border-violet-200 bg-violet-50 text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-100"
             />
             <Card
