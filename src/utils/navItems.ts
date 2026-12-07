@@ -8,6 +8,7 @@ import {
     FaBuilding,
     FaChartBar,
     FaChartLine,
+    FaClipboardList,
     FaCashRegister,
     FaCog,
     FaExchangeAlt,
@@ -214,9 +215,9 @@ export const navItems: NavigationItem[] = [
     {
         id: "reports",
         label: "Informes",
-        icon: FaFileAlt,
+        route: "/home/informes",
+        icon: FaClipboardList,
         iconClassName: "text-[#d88ca0]",
-        status: "coming-soon",
     },
     {
         id: "human-resources",
