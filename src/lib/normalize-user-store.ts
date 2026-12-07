@@ -1,4 +1,4 @@
-import type { IStore } from "@/interfaces/stores/IStore"
+import type { IStore, MarkupMayoristaPreset, TaxRegime } from "@/interfaces/stores/IStore"
 import type { IUser } from "@/interfaces/users/IUser"
 import type { IUserStoreRelation } from "@/interfaces/common/IUserStoreRelation"
 import { pickArray, pickFirst } from "./normalize-helpers"
@@ -55,6 +55,14 @@ type RawStore = {
     businessName?: string
     isAdminStore?: boolean
     markup?: string
+    // Columnas decimales: el back puede devolverlas como número o string.
+    ppmRate?: number | string | null
+    markupGeneral?: number | string | null
+    markupMayoristaMin?: number | string | null
+    markupMayoristaMax?: number | string | null
+    markupMayoristaPreset?: string | null
+    taxRegime?: string | null
+    primeraCategoriaRate?: number | string | null
     role?: string
     createdAt?: string
     updatedAt?: string
@@ -95,6 +103,21 @@ export const normalizeUser = (raw: RawUser): IUser => {
     }
 }
 
+const toNullableNumber = (value: number | string | null | undefined): number | null => {
+    if (value === null || value === undefined || value === "") return null
+    const parsed = typeof value === "number" ? value : Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+}
+
+const MARKUP_MAYORISTA_PRESETS: MarkupMayoristaPreset[] = ["retail", "supermercado", "ferreteria", "otros"]
+const TAX_REGIMES: TaxRegime[] = ["pro_pyme_general", "semi_integrado", "pro_pyme_transparente"]
+
+const toMarkupMayoristaPreset = (value: string | null | undefined): MarkupMayoristaPreset | null =>
+    MARKUP_MAYORISTA_PRESETS.includes(value as MarkupMayoristaPreset) ? (value as MarkupMayoristaPreset) : null
+
+const toTaxRegime = (value: string | null | undefined): TaxRegime | null =>
+    TAX_REGIMES.includes(value as TaxRegime) ? (value as TaxRegime) : null
+
 export const normalizeStore = (raw: RawStore): IStore => {
     const userStores = pickArray(raw.userStores).map(normalizeRelation)
     const users = pickFirst(raw.Users, userStores.map((relation) => relation.user).filter((user): user is IUser => Boolean(user))) ?? []
@@ -121,6 +144,13 @@ export const normalizeStore = (raw: RawStore): IStore => {
         businessName: raw.businessName,
         isAdminStore: raw.isAdminStore,
         markup: raw.markup,
+        ppmRate: toNullableNumber(raw.ppmRate),
+        markupGeneral: toNullableNumber(raw.markupGeneral),
+        markupMayoristaMin: toNullableNumber(raw.markupMayoristaMin),
+        markupMayoristaMax: toNullableNumber(raw.markupMayoristaMax),
+        markupMayoristaPreset: toMarkupMayoristaPreset(raw.markupMayoristaPreset),
+        taxRegime: toTaxRegime(raw.taxRegime),
+        primeraCategoriaRate: toNullableNumber(raw.primeraCategoriaRate),
         role: raw.role,
         createdAt: raw.createdAt ?? "",
         updatedAt: raw.updatedAt ?? "",

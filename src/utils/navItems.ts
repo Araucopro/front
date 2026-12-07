@@ -276,9 +276,9 @@ export const navItems: NavigationItem[] = [
             {
                 id: "pricing-rules",
                 label: "Mark-up, Impuestos & Reservas",
+                route: "/home/configuracion/markup-impuestos-reservas",
                 icon: FaFileAlt,
                 iconClassName: "text-[#e07a5f]",
-                status: "coming-soon",
             },
             {
                 id: "alerts",
