@@ -2,7 +2,8 @@ export type IIncomeStatementExpenseDetailType = "financial" | "operational" | "a
 
 export interface IIncomeStatementExpenseDetail {
     type: IIncomeStatementExpenseDetailType
-    total: number
+    accepted: number
+    rejected: number
 }
 
 export interface IIncomeStatementMonth {
@@ -10,16 +11,26 @@ export interface IIncomeStatementMonth {
     label: string
     year: number
     salesIncome: number
-    purchaseOrdersIncome: number
+    salesTax: number
+    cogs: number
+    grossProfit: number
     expenses: number
+    rejectedExpenses: number
+    purchases: number
+    creditTax: number
     expenseDetail: IIncomeStatementExpenseDetail[]
     net: number
 }
 
 export interface IIncomeStatementTotals {
     salesIncome: number
-    purchaseOrdersIncome: number
+    salesTax: number
+    cogs: number
+    grossProfit: number
     expenses: number
+    rejectedExpenses: number
+    purchases: number
+    creditTax: number
     net: number
 }
 

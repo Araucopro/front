@@ -13,7 +13,7 @@ export default function BenefitBarChart({ months }: BenefitBarChartProps) {
     const chartData = months.map((month) => ({
         mes: month.label,
         ventas: month.salesIncome,
-        purchaseOrders: month.purchaseOrdersIncome,
+        compras: month.purchases,
         gastos: month.expenses,
         neto: month.net,
     }))
@@ -24,7 +24,7 @@ export default function BenefitBarChart({ months }: BenefitBarChartProps) {
                 <div>
                     <h3 className="text-base font-semibold text-slate-800 dark:text-white">Serie mensual</h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
-                        Ventas, purchase orders, gastos y neto por mes
+                        Ventas sin IVA, compras a proveedores, gastos aceptados y neto por mes
                     </p>
                 </div>
             </div>
@@ -42,8 +42,8 @@ export default function BenefitBarChart({ months }: BenefitBarChartProps) {
                         }}
                     />
                     <Legend />
-                    <Bar dataKey="ventas" stackId="ingresos" fill="#06b6d4" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="purchaseOrders" stackId="ingresos" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="ventas" fill="#06b6d4" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="compras" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="gastos" fill="#f97316" radius={[4, 4, 0, 0]} />
                     <Line type="monotone" dataKey="neto" stroke="#22c55e" strokeWidth={3} dot={{ r: 3 }} />
                 </ComposedChart>
