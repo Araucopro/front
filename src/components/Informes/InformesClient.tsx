@@ -348,7 +348,7 @@ export default function InformesClient({ initialAnio, initialStoreId, stores, lo
                             Estado de Resultados Comparado · {anio - 1} vs {anio}
                         </h2>
                         <p className="text-sm text-slate-500 dark:text-slate-300">
-                            Ingresos de ventas y órdenes de compra, gastos y resultado neto por período.
+                            Ingresos por ventas sin IVA, gastos aceptados y resultado neto por período.
                         </p>
                     </div>
                     <div className="flex gap-2">

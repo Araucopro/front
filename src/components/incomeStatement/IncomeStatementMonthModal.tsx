@@ -24,8 +24,8 @@ const expenseTypeLabels: Record<IIncomeStatementExpenseDetailType, string> = {
 
 const expenseTypeOrder: IIncomeStatementExpenseDetailType[] = ["financial", "operational", "administrative"]
 
-const getExpenseDetailTotal = (details: IIncomeStatementExpenseDetail[], type: IIncomeStatementExpenseDetailType) =>
-    details.find((detail) => detail.type === type)?.total ?? 0
+const getAcceptedExpenseTotal = (details: IIncomeStatementExpenseDetail[], type: IIncomeStatementExpenseDetailType) =>
+    details.find((detail) => detail.type === type)?.accepted ?? 0
 
 export default function IncomeStatementMonthModal({ month, open, onOpenChange }: IncomeStatementMonthModalProps) {
     const details = month?.expenseDetail ?? []
@@ -39,7 +39,7 @@ export default function IncomeStatementMonthModal({ month, open, onOpenChange }:
                             {month ? `${month.label} ${month.year}` : "Detalle mensual"}
                         </DialogTitle>
                         <DialogDescription className="text-sm text-slate-500 dark:text-slate-400">
-                            Desglose del mes seleccionado por ventas, órdenes de compra, gastos y neto.
+                            Desglose del mes seleccionado por ventas sin IVA, compras a proveedores, gastos aceptados y neto.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -57,15 +57,15 @@ export default function IncomeStatementMonthModal({ month, open, onOpenChange }:
                             </Card>
                             <Card className="border-slate-200 bg-slate-50 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/60">
                                 <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-                                    Órdenes de Compra
+                                    Compras a proveedores
                                 </p>
                                 <p className="mt-2 text-xl font-semibold text-violet-700 dark:text-violet-300">
-                                    {formatCurrency(month.purchaseOrdersIncome)}
+                                    {formatCurrency(month.purchases)}
                                 </p>
                             </Card>
                             <Card className="border-slate-200 bg-slate-50 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/60">
                                 <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-                                    Gastos
+                                    Gastos aceptados
                                 </p>
                                 <p className="mt-2 text-xl font-semibold text-rose-700 dark:text-rose-300">
                                     {formatCurrency(month.expenses)}
@@ -91,7 +91,7 @@ export default function IncomeStatementMonthModal({ month, open, onOpenChange }:
                             <div className="mb-3 flex items-center justify-between">
                                 <div>
                                     <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                                        Detalle de gastos
+                                        Detalle de gastos aceptados
                                     </h3>
                                     <p className="text-sm text-slate-500 dark:text-slate-400">
                                         Totales agrupados por tipo de gasto.
@@ -113,7 +113,7 @@ export default function IncomeStatementMonthModal({ month, open, onOpenChange }:
                                 ) : (
                                     <>
                                         {expenseTypeOrder.map((type) => {
-                                            const total = getExpenseDetailTotal(details, type)
+                                            const total = getAcceptedExpenseTotal(details, type)
                                             return (
                                                 <div
                                                     key={type}
@@ -145,7 +145,7 @@ export default function IncomeStatementMonthModal({ month, open, onOpenChange }:
                                                         {detail.type}
                                                     </span>
                                                     <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                                                        {formatCurrency(detail.total)}
+                                                        {formatCurrency(detail.accepted)}
                                                     </span>
                                                 </div>
                                             ))}

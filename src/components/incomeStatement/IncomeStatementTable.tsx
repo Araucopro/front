@@ -38,7 +38,7 @@ export default function IncomeStatementTable({ months }: IncomeStatementTablePro
                                     Ventas
                                 </th>
                                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                    Órdenes de Compra
+                                    Compras a proveedores
                                 </th>
                                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
                                     Gastos
@@ -77,7 +77,7 @@ export default function IncomeStatementTable({ months }: IncomeStatementTablePro
                                         {formatCurrency(month.salesIncome)}
                                     </td>
                                     <td className="px-4 py-3 text-right text-sm text-violet-700 dark:text-violet-300">
-                                        {formatCurrency(month.purchaseOrdersIncome)}
+                                        {formatCurrency(month.purchases)}
                                     </td>
                                     <td className="px-4 py-3 text-right text-sm text-rose-700 dark:text-rose-300">
                                         {formatCurrency(month.expenses)}

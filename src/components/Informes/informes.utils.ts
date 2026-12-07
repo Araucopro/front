@@ -50,7 +50,7 @@ const aggregateMonths = (statement: IIncomeStatement, months: number[]): PeriodM
             if (!month) return totals
 
             return {
-                ingresos: totals.ingresos + month.salesIncome + month.purchaseOrdersIncome,
+                ingresos: totals.ingresos + month.salesIncome,
                 gastos: totals.gastos + month.expenses,
                 resultado: totals.resultado + month.net,
             }
@@ -71,7 +71,7 @@ export const buildComparativePeriods = (
     }))
 
 export const getAnnualMetrics = (statement: IIncomeStatement): PeriodMetrics => ({
-    ingresos: statement.totals.salesIncome + statement.totals.purchaseOrdersIncome,
+    ingresos: statement.totals.salesIncome,
     gastos: statement.totals.expenses,
     resultado: statement.totals.net,
 })
