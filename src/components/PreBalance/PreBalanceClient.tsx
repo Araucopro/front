@@ -29,6 +29,7 @@ import { getChileYYYYMMDD } from "@/utils/chile-date"
 import { AlertTriangle, Download, Edit, Loader2, Plus, Scale, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { ANIO_OPTIONS, DATOS_PERIODO_FIELDS, getCurrentAnio, isValidAnio } from "./pre-balance.utils"
+import PrimeraCategoriaSummary from "./PrimeraCategoriaSummary"
 
 type Tab = "tab1" | "tab2"
 
@@ -116,7 +117,7 @@ export default function PreBalanceClient({ initialAnio, initialStoreId, stores, 
                 if (!active) return
                 console.error("PreBalanceClient: error fetching pre-balance", fetchError)
                 setError(
-                    "No fue posible cargar el Pre-Balance. El endpoint aún no está disponible en el servidor (PR #35 del back sin unir o migraciones pendientes).",
+                    "No fue posible cargar el Pre-Balance. Revisa la conexión, los permisos y que las sucursales del mismo RUT tengan la misma tasa de Primera Categoría en Configuración.",
                 )
             } finally {
                 if (active) setIsLoading(false)
@@ -454,18 +455,10 @@ export default function PreBalanceClient({ initialAnio, initialStoreId, stores, 
                                     La tasa se edita en Configuración → Mark-up, Impuestos &amp; Reservas.
                                 </p>
                             </div>
-                            <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                    Provisión Primera Categoría
-                                </p>
-                                <p className="mt-1 text-xl font-bold text-slate-950 dark:text-white">
-                                    {formatCLP(fiscal.primeraCategoria.provision)}
-                                </p>
-                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                                    Tasa {fiscal.primeraCategoria.tasa}% sobre utilidad neta{" "}
-                                    {formatCLP(fiscal.primeraCategoria.base)}
-                                </p>
-                            </div>
+                            <PrimeraCategoriaSummary
+                                primeraCategoria={fiscal.primeraCategoria}
+                                storeName={storeName}
+                            />
                             <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">IVA</p>
                                 <p className="mt-1 text-xl font-bold text-slate-950 dark:text-white">

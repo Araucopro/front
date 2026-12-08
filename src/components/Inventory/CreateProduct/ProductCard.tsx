@@ -10,6 +10,7 @@ import { Shirt, ImageIcon, Users, Package, Trash2, Plus, Hash } from "lucide-rea
 import { useProductFormStore } from "@/stores/product-form.store"
 import { CategorySelector } from "./CategorySelector"
 import { SizeForm } from "./SizeForm"
+import type { ProductPriceSuggestion } from "./SizeForm"
 import type { CreateProductFormData } from "@/interfaces/products/ICreateProductForm"
 import type { ICategory } from "@/interfaces/categories/ICategory"
 
@@ -18,10 +19,11 @@ interface ProductCardProps {
     product: CreateProductFormData
     categories: ICategory[]
     onCategoriesChange: (categories: ICategory[]) => void
+    priceSuggestion?: ProductPriceSuggestion
     error?: any
 }
 
-export function ProductCard({ productIndex, product, categories, onCategoriesChange, error }: ProductCardProps) {
+export function ProductCard({ productIndex, product, categories, onCategoriesChange, priceSuggestion, error }: ProductCardProps) {
     const { handleProductChange, removeProduct, addSize } = useProductFormStore()
 
     return (
@@ -195,6 +197,7 @@ export function ProductCard({ productIndex, product, categories, onCategoriesCha
                                 productIndex={productIndex}
                                 sizeIndex={sIndex}
                                 size={size}
+                                priceSuggestion={priceSuggestion}
                                 error={error?.sizes[sIndex]}
                             />
                         ))}
