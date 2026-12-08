@@ -13,6 +13,7 @@ import type { ICategory } from "@/interfaces/categories/ICategory"
 import { useTienda } from "@/stores/tienda.store"
 import { BULK_PRODUCT_BATCH_SIZE, type IBulkProductItem } from "@/interfaces/products/IBulkProduct"
 import type { ErrorState } from "@/interfaces/products/ICreateProductForm"
+import type { ProductPriceSuggestion } from "./SizeForm"
 
 type BulkProgress = {
     currentBatch: number
@@ -37,9 +38,11 @@ const findCategoryNameByID = (categories: ICategory[], categoryID: string): stri
 export default function CreateProductForm({
     categories: initialCategories,
     initialStoreID,
+    priceSuggestion,
 }: {
     categories: ICategory[]
     initialStoreID?: string
+    priceSuggestion?: ProductPriceSuggestion
 }) {
     const router = useRouter()
     const { storeSelected } = useTienda()
@@ -338,6 +341,7 @@ export default function CreateProductForm({
                                 product={product}
                                 categories={categories}
                                 onCategoriesChange={setCategories}
+                                priceSuggestion={priceSuggestion}
                                 error={errors[productIndex]}
                             />
                         )

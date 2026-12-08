@@ -4,6 +4,7 @@ import { checkStatus } from "@/actions/auth/authActions"
 import { getMyStores } from "@/actions/stores/getAllStores"
 import { resolveAccessibleStoreID } from "@/lib/store-access"
 import { Role } from "@/lib/userRoles"
+import { resolvePricingConfig } from "@/lib/markup-impuestos-reservas"
 
 type CreateProductPageProps = {
     searchParams?: Promise<{ storeID?: string | string[] }>
@@ -17,5 +18,10 @@ export default async function CreateProductPage({ searchParams }: CreateProductP
     const [auth, stores] = await Promise.all([checkStatus().catch(() => null), getMyStores()])
     const storeID = resolveAccessibleStoreID(requestedStoreID, stores, auth?.user?.role === Role.Admin)
     const [categories] = await Promise.all([getAllCategories()])
-    return <CreateProductForm categories={categories} initialStoreID={storeID} />
+    const centralStore = stores.find((store) => store.isCentralStore)
+    const priceSuggestion = centralStore
+        ? { storeName: centralStore.name, markupGeneral: resolvePricingConfig(centralStore).markupGeneral }
+        : undefined
+
+    return <CreateProductForm categories={categories} initialStoreID={storeID} priceSuggestion={priceSuggestion} />
 }

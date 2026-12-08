@@ -13,6 +13,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import { useAuth } from "@/stores/user.store"
 import { STORE_TYPE_OPTIONS, StoreType } from "@/lib/storeTypes"
 import { normalizeRutValue } from "@/utils/rut"
+import { parseDecimalInput } from "@/lib/markup-impuestos-reservas"
 
 export default function TiendasForm() {
     const { users } = useAuth()
@@ -38,6 +39,14 @@ export default function TiendasForm() {
             return
         }
 
+        // Mark-up general opcional: si se ingresa, se guarda como markupGeneral
+        // de la tienda; si va vacío, el back aplica el default (2,2).
+        const markupGeneral = markup.trim() ? parseDecimalInput(markup) : null
+        if (markup.trim() && (markupGeneral === null || markupGeneral < 1 || markupGeneral > 20)) {
+            toast.error("El mark-up general debe ser un factor entre 1 y 20 (ej: 2,2)")
+            return
+        }
+
         try {
             const isCentralStore = tipoTienda === StoreType.Central
 
@@ -51,6 +60,7 @@ export default function TiendasForm() {
                 email: email,
                 type: tipoTienda,
                 isCentralStore,
+                ...(markupGeneral !== null ? { markupGeneral } : {}),
             })
 
             const allStores = await getAllStores()
@@ -141,16 +151,16 @@ export default function TiendasForm() {
                             className="block text-sm font-medium mb-1 dark:text-gray-500 text-gray-700"
                             htmlFor="markup"
                         >
-                            Markup
+                            Mark-up general (opcional)
                         </label>
                         <input
                             id="markup"
                             type="text"
+                            inputMode="decimal"
                             value={markup}
                             onChange={(e) => setMarkup(e.target.value)}
-                            placeholder="Ej: 1.8"
+                            placeholder="Ej: 2,2 (default si va vacío)"
                             className="w-full px-3 py-2 border bg-transparent border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            required
                         />
                     </div>
                 </div>

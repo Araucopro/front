@@ -1,7 +1,6 @@
-// Tipos del Pre-Balance anual — espejo del PreBalanceDto del back (PR #35,
-// Araucopro/desi-backend-nest, GET /reports/prebalance).
-// Contrato verificado por lectura directa del DTO en la rama feat/pre-balance
-// del back (src/reports/dto/pre-balance.dto.ts y pre-balance-datos.dto.ts).
+// Tipos del Pre-Balance anual (GET /reports/prebalance).
+// La extensión nullable/porTienda corresponde al DTO del PR #37 del backend;
+// porTienda es opcional para consumir también la versión publicada anterior.
 
 export interface IPreBalanceFila {
     concepto: string
@@ -74,10 +73,19 @@ export interface IPreBalancePpmTienda {
     ppmEstimado: number
 }
 
-export interface IPreBalancePrimeraCategoria {
+export interface IPreBalancePrimeraCategoriaTienda {
+    storeId: string
     tasa: number
+    /** Base atribuida después de compensar sucursales del mismo RUT. */
     base: number
     provision: number
+}
+
+export interface IPreBalancePrimeraCategoria {
+    tasa: number | null
+    base: number
+    provision: number
+    porTienda?: IPreBalancePrimeraCategoriaTienda[]
 }
 
 export interface IPreBalanceFiscal {
