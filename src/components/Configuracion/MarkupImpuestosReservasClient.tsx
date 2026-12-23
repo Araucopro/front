@@ -18,6 +18,7 @@ import {
     formatPercent,
     getMarkupMayoristaPreset,
     getSuggestedPrimeraCategoriaRate,
+    getPricingConfigChanges,
     parseDecimalInput,
     resolvePricingConfig,
     toDecimalInput,
@@ -191,7 +192,7 @@ export default function MarkupImpuestosReservasClient({
         return { precioPlaza, precioNeto, margenFactor, margenContable, mayorista }
     }, [markupGeneral, piso, techo])
 
-    const validate = () => {
+    const validate = (currentStore: IStore) => {
         const factor = parseDecimalInput(markupGeneral)
         if (factor === null || factor < 1 || factor > 20) {
             return { error: "El mark-up general debe ser un factor entre 1 y 20 (ej: 2,2)." }
@@ -219,7 +220,7 @@ export default function MarkupImpuestosReservasClient({
             }
         }
         return {
-            payload: {
+            payload: getPricingConfigChanges(currentStore, {
                 markupGeneral: factor,
                 markupMayoristaPreset: preset,
                 markupMayoristaMin: pisoValue,
@@ -228,7 +229,7 @@ export default function MarkupImpuestosReservasClient({
                 taxRegime,
                 // null = vuelve a la tasa sugerida según régimen y año.
                 primeraCategoriaRate: primeraValue,
-            } satisfies Partial<IStore>,
+            }),
         }
     }
 
@@ -236,11 +237,17 @@ export default function MarkupImpuestosReservasClient({
         event.preventDefault()
         if (!store || !canEdit) return
 
-        const { payload, error } = validate()
+        const { payload, error } = validate(store)
         if (error || !payload) {
             setFormError(error ?? "Revisa los valores ingresados.")
             setSaveSuccess(null)
             toast.error(error ?? "Revisa los valores ingresados.")
+            return
+        }
+
+        if (Object.keys(payload).length === 0) {
+            setFormError(null)
+            setSaveSuccess("No hay cambios para guardar.")
             return
         }
 
@@ -253,15 +260,18 @@ export default function MarkupImpuestosReservasClient({
             fillForm(updated)
             replaceStore(updated)
             setStoreSelected(updated)
-            setSaveSuccess(`Mark-up, impuestos y reservas guardados para ${updated.name}.`)
-            toast.success("Mark-up, impuestos y reservas guardados correctamente")
+            setSaveSuccess(`Configuración actualizada para ${updated.name}.`)
+            toast.success("Cambios guardados correctamente")
         } catch (saveError) {
             const message =
                 saveError instanceof Error
                     ? saveError.message
                     : "No se pudieron guardar el mark-up, los impuestos y las reservas"
-            setFormError(message)
-            toast.error(message)
+            const feedback = /property (markupGeneral|markupMayoristaPreset|markupMayoristaMin|markupMayoristaMax|taxRegime|primeraCategoriaRate) should not exist/.test(message)
+                ? "El servidor conectado aún no admite estos ajustes de mark-up e impuestos. No se guardaron los cambios. Contacta al administrador para actualizar el servidor."
+                : message
+            setFormError(feedback)
+            toast.error(feedback)
         } finally {
             setIsSaving(false)
         }

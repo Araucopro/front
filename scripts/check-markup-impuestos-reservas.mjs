@@ -10,7 +10,7 @@ import ts from "typescript"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const noOp = () => {}
-let stores, selectedStore, saved, bulkPayload, productState
+let stores, selectedStore, saved, bulkPayload, productState, acceptedStoreFields, storeRequests
 let hooks, cursor
 const instances = new Map()
 const mockReact = {
@@ -58,6 +58,11 @@ const load = (filename) => {
         }
         if (request === "@/actions/stores/updateStore") return { updateStore: async (id, payload) => {
             saved = { id, ...payload }
+            storeRequests.push(saved)
+            if (acceptedStoreFields) {
+                const rejected = Object.keys(payload).filter((key) => !acceptedStoreFields.has(key))
+                if (rejected.length) throw new Error(rejected.map((key) => `property ${key} should not exist`).join(","))
+            }
             return { ...stores.find((store) => store.storeID === id), ...payload }
         } }
         if (request === "@/actions/stores/getStoreById") return {
@@ -120,6 +125,8 @@ const textContent = (element) => typeof element === "string"
 const reset = (rateOverrides = {}) => {
     instances.clear()
     saved = undefined
+    storeRequests = []
+    acceptedStoreFields = null
     bulkPayload = undefined
     selectedStore = {
         storeID: "branch", name: "Sucursal", isCentralStore: false,
@@ -153,16 +160,13 @@ for (const [name, ppmRate, primeraCategoriaRate] of [
     ["zero rates", 0, 0],
     ["automatic calendar rate", 1.25, null],
 ]) {
-    test(`editing only markup preserves fiscal configuration: ${name}`, async () => {
+    test(`editing only markup omits unchanged fiscal configuration: ${name}`, async () => {
         reset({ ppmRate, primeraCategoriaRate })
         const { props, tree } = configForm()
         find(tree, (node) => node.props?.id === "markup-general").props.onChange({ target: { value: "2,7" } })
         const updated = render(Config, props)
         await find(updated, (node) => node.type === "form").props.onSubmit({ preventDefault: noOp })
-        assert.equal(saved.markupGeneral, 2.7)
-        assert.equal(saved.ppmRate, ppmRate)
-        assert.equal(saved.primeraCategoriaRate, primeraCategoriaRate)
-        assert.equal(saved.id, "branch")
+        assert.deepEqual(saved, { id: "branch", markupGeneral: 2.7 })
     })
 }
 
@@ -172,8 +176,60 @@ test("an explicit rate edit keeps two decimal places in the PATCH payload", asyn
     find(tree, (node) => node.props?.id === "primera-categoria-rate").props.onChange({ target: { value: "13,75" } })
     const updated = render(Config, props)
     await find(updated, (node) => node.type === "form").props.onSubmit({ preventDefault: noOp })
-    assert.equal(saved.primeraCategoriaRate, 13.75)
-    assert.equal(saved.ppmRate, 0.25)
+    assert.deepEqual(saved, { id: "branch", primeraCategoriaRate: 13.75 })
+})
+
+test("a PPM-only edit sends no new fields to a server that only accepts PPM", async () => {
+    reset({
+        markupGeneral: null, markupMayoristaPreset: null, markupMayoristaMin: null,
+        markupMayoristaMax: null, taxRegime: null, primeraCategoriaRate: null,
+    })
+    acceptedStoreFields = new Set(["ppmRate"])
+    const { props, tree } = configForm()
+    find(tree, (node) => node.props?.id === "ppm-rate").props.onChange({ target: { value: "1,35" } })
+    const updated = render(Config, props)
+    await find(updated, (node) => node.type === "form").props.onSubmit({ preventDefault: noOp })
+    assert.deepEqual(saved, { id: "branch", ppmRate: 1.35 })
+    assert.equal(storeRequests.length, 1)
+    const result = render(Config, props)
+    assert.equal(find(result, (node) => node.props?.role === "alert"), undefined)
+    assert.ok(textContent(result).includes("Configuración actualizada"))
+})
+
+test("submitting unchanged configuration performs no PATCH", async () => {
+    reset()
+    const { props, tree } = configForm()
+    await find(tree, (node) => node.type === "form").props.onSubmit({ preventDefault: noOp })
+    assert.equal(storeRequests.length, 0)
+    assert.ok(textContent(render(Config, props)).includes("No hay cambios para guardar"))
+})
+
+test("returning to the suggested tax rate explicitly sends null", async () => {
+    reset()
+    const { props, tree } = configForm()
+    const useSuggested = find(tree, (node) => node.props?.onClick && textContent(node).includes("Volver a la tasa sugerida"))
+    useSuggested.props.onClick()
+    const updated = render(Config, props)
+    await find(updated, (node) => node.type === "form").props.onSubmit({ preventDefault: noOp })
+    assert.deepEqual(saved, { id: "branch", primeraCategoriaRate: null })
+})
+
+test("a rejected new setting reports the server mismatch and never retries a partial save", async () => {
+    reset()
+    acceptedStoreFields = new Set(["ppmRate"])
+    const { props, tree } = configForm()
+    find(tree, (node) => node.props?.id === "markup-general").props.onChange({ target: { value: "2,7" } })
+    find(tree, (node) => node.props?.id === "ppm-rate").props.onChange({ target: { value: "1,35" } })
+    const updated = render(Config, props)
+    await find(updated, (node) => node.type === "form").props.onSubmit({ preventDefault: noOp })
+    assert.deepEqual(saved, { id: "branch", markupGeneral: 2.7, ppmRate: 1.35 })
+    assert.equal(storeRequests.length, 1)
+    const result = render(Config, props)
+    const alert = find(result, (node) => node.props?.role === "alert")
+    assert.match(textContent(alert), /servidor conectado aún no admite/)
+    assert.match(textContent(alert), /No se guardaron los cambios/)
+    assert.equal(find(result, (node) => node.props?.id === "markup-general").props.value, "2,7")
+    assert.equal(find(result, (node) => node.props?.id === "ppm-rate").props.value, "1,35")
 })
 
 for (const [name, markupGeneral, expectedPrice] of [
