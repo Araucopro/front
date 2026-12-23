@@ -996,7 +996,7 @@ export function DiscountModal({
                                     Oferta exclusiva
                                 </span>
                                 <span className="block text-xs text-slate-500">
-                                    Evita combinaciones con otras promociones.
+                                    Se aplica solo a productos sin otro descuento. Si abarca todo el inventario, conserva las promociones específicas de los productos.
                                 </span>
                             </span>
                         </label>

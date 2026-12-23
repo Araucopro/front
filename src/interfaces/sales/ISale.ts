@@ -63,6 +63,18 @@ export interface ISaleCommerce {
     origin: "WEB"
     paymentProvider: string
     isTest: boolean
+    customerDetails?: {
+        phone: string | null
+        shipping: {
+            street: string
+            comuna: string
+            region: string
+            cost?: number
+            carrier?: string
+            serviceName?: string
+        } | null
+        notes: string | null
+    }
 }
 
 export interface ISalePayment {

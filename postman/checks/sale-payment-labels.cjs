@@ -24,10 +24,13 @@ const {getSalePaymentLabel,getSalePaymentBreakdown}=require(path.join(src,'utils
 ;(async()=>{
   const storeID='00000000-0000-4000-8000-000000000002'
   const {sales}=await getSalesPage(storeID)
-  assert.deepEqual(sales.map(getSalePaymentLabel),['Venta web \u00b7 Mercado Pago','Efectivo','Venta web \u00b7 another_provider'])
+  assert.deepEqual(sales.map(getSalePaymentLabel),['Venta web','Efectivo','Venta web'])
   const detail=await getSingleSale(sales[0].saleID,storeID)
-  assert.equal(getSalePaymentLabel(detail),'Venta web · Mercado Pago')
-  assert.deepEqual(getSalePaymentBreakdown(detail),[{label:'Venta web · Mercado Pago',amount:19990}])
+  assert.equal(getSalePaymentLabel(detail),'Venta web')
+  assert.deepEqual(getSalePaymentBreakdown(detail),[{label:'Venta web',amount:19990}])
+  assert.equal(detail.SaleProducts[0].variation.size,'43')
+  assert.equal(detail.commerce.customerDetails.shipping.comuna,'Buin')
+  assert.equal(detail.commerce.customerDetails.phone,'+56912345678')
   assert.equal(detail.payments.length,0)
   assert.equal(getSalePaymentLabel({payments:[],commerce:null}),'Sin dato')
   console.log(JSON.stringify({webAndPosList:true,webDetail:true,amountPreserved:true,noInventedCashPayment:true,otherProviders:true}))

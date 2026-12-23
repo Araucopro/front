@@ -177,6 +177,7 @@ const buildSearchText = (item: TableItem) => {
             item.saleType,
             item.dte?.FOLIO,
             getSalePaymentLabel(item),
+            item.commerce?.origin === "WEB" ? "Internet" : "",
             amountText,
         ].join(" ")
     }
@@ -372,7 +373,7 @@ const SalesTable: React.FC<Props> = ({ items, highlightedSaleID, onSaleHighlight
                                                     </TableCell>
                                                     <TableCell className="align-middle">
                                                         <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold uppercase text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                                                            {getStoreName(item)}
+                                                            {item.commerce?.origin === "WEB" ? "Internet" : getStoreName(item)}
                                                         </span>
                                                     </TableCell>
                                                     <TableCell className="max-w-[320px] break-words align-middle text-sm xl:max-w-[520px]">

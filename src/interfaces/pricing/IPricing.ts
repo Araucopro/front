@@ -185,7 +185,14 @@ export interface ICartPricingItem {
     baseUnitPrice: number
     finalUnitPrice: number
     lineTotal: number
-    discountsApplied: Array<{ source: "AUTO" | "MANUAL"; applied: boolean; offerID?: string; description?: string }>
+    discountsApplied: Array<{
+        source: "AUTO" | "MANUAL"
+        applied: boolean
+        offerID?: string
+        description?: string
+        discountType?: DiscountType
+        value?: number
+    }>
 }
 
 export interface ICartPricing {
