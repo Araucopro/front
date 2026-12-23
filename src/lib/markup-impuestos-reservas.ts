@@ -103,6 +103,28 @@ export const resolvePricingConfig = (store: IStore, year: number = new Date().ge
     }
 }
 
+type PricingConfigValues = Omit<PricingConfig, "primeraCategoriaEsPersonalizada" | "primeraCategoriaRate"> & {
+    primeraCategoriaRate: number | null
+}
+
+/** PATCH parcial: conserva los valores guardados y los defaults que el usuario no editó. */
+export const getPricingConfigChanges = (store: IStore, values: PricingConfigValues): Partial<IStore> => {
+    const previous = resolvePricingConfig(store)
+    return {
+        ...(values.markupGeneral !== previous.markupGeneral ? { markupGeneral: values.markupGeneral } : {}),
+        ...(values.markupMayoristaPreset !== previous.markupMayoristaPreset
+            ? { markupMayoristaPreset: values.markupMayoristaPreset } : {}),
+        ...(values.markupMayoristaMin !== previous.markupMayoristaMin
+            ? { markupMayoristaMin: values.markupMayoristaMin } : {}),
+        ...(values.markupMayoristaMax !== previous.markupMayoristaMax
+            ? { markupMayoristaMax: values.markupMayoristaMax } : {}),
+        ...(values.ppmRate !== previous.ppmRate ? { ppmRate: values.ppmRate } : {}),
+        ...(values.taxRegime !== previous.taxRegime ? { taxRegime: values.taxRegime } : {}),
+        ...(values.primeraCategoriaRate !== (store.primeraCategoriaRate ?? null)
+            ? { primeraCategoriaRate: values.primeraCategoriaRate } : {}),
+    }
+}
+
 /** Factor con 3 decimales y coma decimal, como la maqueta (ej: 2,200x). */
 export const formatFactor = (value: number): string =>
     `${value.toLocaleString("es-CL", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}x`
