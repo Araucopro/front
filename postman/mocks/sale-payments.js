@@ -18,7 +18,15 @@ http.createServer((req,res)=>{
   if(req.method==='GET'&&url.pathname==='/sales')return ok({sales,meta:{page:1,limit:50,total:sales.length}})
   if(req.method==='GET'&&url.pathname.startsWith('/sales/')){
     const sale=sales.find(sale=>sale.sale.saleID===url.pathname.slice('/sales/'.length))
-    return sale?ok(sale):send(404,{message:'Sale not found'})
+    if (!sale) return send(404,{message:'Sale not found'})
+    if (sale.sale.commerce?.origin === 'WEB') {
+      return ok({...sale,sale:{...sale.sale,
+        receiver:{name:'Cliente Demo',email:'cliente@example.test'},
+        commerce:{...sale.sale.commerce,customerDetails:{phone:'+56912345678',shipping:{street:'Calle Demo',comuna:'Buin',region:'Metropolitana'},notes:null}},
+        items:[{saleItemID:'item-demo',productName:'Botín',sku:'SKU-DEMO',size:'43',color:'Negro',quantity:1,unitPrice:19990,lineTotal:19990}]
+      }})
+    }
+    return ok(sale)
   }
   return send(501,{message:'Endpoint not modeled'})
 }).listen(Number(process.env.PORT||0),'127.0.0.1')

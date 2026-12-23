@@ -14,18 +14,25 @@ export const CartTable = ({ allowNegativeStock = false, pricingItems }: { allowN
     const pricingByID = new Map(pricingItems?.map((item) => [item.storeProductID, item]))
     const displayedItems = cartItems.map((item) => {
         const pricing = pricingByID.get(item.storeProductID)
-        const pricingOffer = pricing?.discountsApplied.find((discount) => discount.source === "AUTO" && discount.applied)
+        const appliedOffers = pricing?.discountsApplied.filter((discount) => discount.source === "AUTO" && discount.applied) ?? []
+        const pricingOffer = appliedOffers[0]
         const finalPrice = pricing?.finalUnitPrice ?? (pricingItems ? undefined : item.finalPrice)
-        // La oferta del price-check (al agregar el producto) trae el tipo y las
-        // cantidades del 2x1; la del cálculo del carrito solo trae descripción.
-        // Se muestra el distintivo aunque el descuento aún no se aplique en el
-        // precio (p. ej. 2x1 con 1 unidad: falta agregar una para llevarse la
-        // segunda gratis). El backend sigue decidiendo el precio final.
-        const displayOffer =
-            item.activeOffer ??
-            (pricingOffer?.offerID
-                ? { offerID: pricingOffer.offerID, description: pricingOffer.description }
-                : undefined)
+        const cachedOffer = item.activeOffer
+        const matchingOffer = cachedOffer?.offerID === pricingOffer?.offerID ? cachedOffer : undefined
+        const quantityOffer = cachedOffer?.discountType === "BUY_X_GET_Y" ||
+            cachedOffer?.discountType === "SECOND_UNIT_PERCENTAGE" ||
+            cachedOffer?.discountType === "BUNDLE"
+        // La cotización actual prevalece sobre la oferta guardada al escanear.
+        // Las promociones por cantidad pueden informar que aún falta una unidad.
+        const displayOffer = pricingOffer?.offerID
+            ? {
+                ...matchingOffer,
+                offerID: pricingOffer.offerID,
+                description: pricingOffer.description ?? matchingOffer?.description,
+                discountType: pricingOffer.discountType ?? matchingOffer?.discountType,
+                value: pricingOffer.value ?? matchingOffer?.value,
+            }
+            : !pricing || quantityOffer ? cachedOffer : undefined
         return {
             ...item,
             priceList: pricing?.baseUnitPrice ?? item.priceList,
@@ -33,7 +40,8 @@ export const CartTable = ({ allowNegativeStock = false, pricingItems }: { allowN
             lineTotal: pricing?.lineTotal ?? (finalPrice ?? item.priceList) * item.quantity,
             activeOffer: displayOffer,
             offerLabel: displayOffer?.discountType ? getOfferShortLabel(displayOffer) : null,
-            offerHint: getBuyXGetYHint(displayOffer),
+            offerHint: pricingOffer ? null : getBuyXGetYHint(displayOffer),
+            appliedOfferDescription: appliedOffers.map((offer) => offer.description).filter(Boolean).join(" · ") || displayOffer?.description,
         }
     })
 
@@ -141,9 +149,9 @@ export const CartTable = ({ allowNegativeStock = false, pricingItems }: { allowN
                                         <span className="text-sm font-bold text-orange-600">
                                             ${toPrice(item.finalPrice)}
                                         </span>
-                                        {item.activeOffer?.description && (
+                                        {item.appliedOfferDescription && (
                                             <span className="text-[10px] italic text-orange-500">
-                                                {item.activeOffer.description}
+                                                {item.appliedOfferDescription}
                                             </span>
                                         )}
                                     </div>

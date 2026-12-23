@@ -25,6 +25,7 @@ export default function SingleSaleTable({ products, tone = "success" }: SingleSa
                 <TableRow className={headerClassName}>
                     <TableHead>#</TableHead>
                     <TableHead>Producto</TableHead>
+                    <TableHead>Talla / variante</TableHead>
                     <TableHead>Total Neto</TableHead>
                     <TableHead>Total con IVA</TableHead>
                     <TableHead align="center">Cantidad</TableHead>
@@ -46,7 +47,13 @@ export default function SingleSaleTable({ products, tone = "success" }: SingleSa
                             className={`transition-colors ${rowClassName}`}
                         >
                             <TableCell>{i + 1}</TableCell>
-                            <TableCell>{label}</TableCell>
+                            <TableCell>
+                                <p>{label}</p>
+                                {p.variation?.sku && p.variation.sku !== label && (
+                                    <p className="text-xs text-slate-500">SKU: {p.variation.sku}</p>
+                                )}
+                            </TableCell>
+                            <TableCell>{[p.variation?.size, p.variation?.color].filter(Boolean).join(" · ") || "—"}</TableCell>
                             <TableCell>{toPrice(unitPrice / 1.19)}</TableCell>
                             <TableCell>{toPrice(unitPrice)}</TableCell>
                             <TableCell align="center">{p.quantitySold}</TableCell>
