@@ -49,6 +49,8 @@ export type RawSaleProduct = {
     subtotal?: number | string
     lineTotal?: number | string
     sku?: string
+    size?: string | null
+    color?: string | null
     quantitySold?: number
     quantity?: number
     createdAt?: string
@@ -184,6 +186,8 @@ const normalizeSaleProduct = (raw: RawSaleProduct): ISaleProduct => ({
     variation: {
         ...normalizeVariation(raw.variation),
         sku: raw.sku ?? raw.variation?.sku ?? "",
+        size: raw.size ?? raw.variation?.size ?? raw.variation?.sizeNumber ?? "",
+        color: raw.color ?? raw.variation?.color ?? "",
     },
     unitPrice: raw.unitPrice ?? 0,
     subtotal: raw.subtotal ?? raw.lineTotal ?? 0,

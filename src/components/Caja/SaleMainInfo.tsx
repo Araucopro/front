@@ -1,5 +1,5 @@
 import React from "react"
-import type { ISalePayment } from "@/interfaces/sales/ISale"
+import type { ISaleCommerce, ISalePayment } from "@/interfaces/sales/ISale"
 import { toPrice } from "@/utils/priceFormat"
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
     total?: number
     saleType?: string
     folio?: number | null
+    commerce?: ISaleCommerce | null
 }
 
 const saleTypeLabels: Record<string, string> = {
@@ -19,7 +20,7 @@ const saleTypeLabels: Record<string, string> = {
     NOTA_VENTA: "Nota de venta",
 }
 
-export default function SaleMainInfo({ cantidadTotalProductos, fecha, payments, paymentType, status, saleType, folio }: Props) {
+export default function SaleMainInfo({ cantidadTotalProductos, fecha, payments, paymentType, status, saleType, folio, commerce }: Props) {
     return (
         <>
             {/* Información Principal */}
@@ -47,7 +48,12 @@ export default function SaleMainInfo({ cantidadTotalProductos, fecha, payments, 
                     <div className="flex items-center gap-2 mb-2">
                         <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Medios de pago</span>
                     </div>
-                    {payments.length > 0 ? (
+                    {commerce?.origin === "WEB" ? (
+                        <div>
+                            <p className="text-lg font-semibold">Venta web</p>
+                            <p className="text-sm text-slate-500">{commerce.paymentProvider === "mercadopago" ? "Mercado Pago" : commerce.paymentProvider}</p>
+                        </div>
+                    ) : payments.length > 0 ? (
                         <div className="space-y-1">
                             {payments.map((payment) => (
                                 <div key={payment.paymentID || payment.paymentMethodID} className="flex justify-between gap-3 text-sm">
@@ -62,6 +68,12 @@ export default function SaleMainInfo({ cantidadTotalProductos, fecha, payments, 
                         <p className="text-lg font-semibold">{paymentType || "N/A"}</p>
                     )}
                 </div>
+                {commerce?.origin === "WEB" && (
+                    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-slate-800">
+                        <p className="mb-2 text-sm font-medium text-gray-600 dark:text-gray-400">Origen</p>
+                        <p className="text-lg font-semibold">Internet</p>
+                    </div>
+                )}
                 <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-slate-800">
                     <p className="mb-2 text-sm font-medium text-gray-600 dark:text-gray-400">Documento</p>
                     <p className="text-lg font-semibold">{saleType ? saleTypeLabels[saleType] ?? saleType : "Venta"}</p>

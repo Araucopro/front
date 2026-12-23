@@ -6,6 +6,7 @@ import AnularVentaControl from "@/components/Caja/AnularVentaControl"
 import ConvertSaleButton from "@/components/Caja/ConvertSaleButton"
 import PrintSaleButton from "@/components/Caja/PrintSaleButton"
 import SaleMainInfo from "@/components/Caja/SaleMainInfo"
+import SaleCustomerInfo from "@/components/Caja/SaleCustomerInfo"
 import SingleSaleTable from "@/components/Caja/SingleSaleTable"
 import FinancialSummary from "@/components/Invoices/FinancialSummary"
 import StoreInfo from "@/components/Invoices/StoreInfo"
@@ -51,11 +52,7 @@ export default async function SingleSalePage({ params, searchParams }: PropsSale
         ...fetchedSale,
         Returns: fetchedReturns.length > 0 ? fetchedReturns : fetchedSale.Returns,
     }
-    const resolvedStore = sale.Store?.storeID
-        ? sale.Store
-        : sale.storeID
-          ? await getStoreById(sale.storeID).catch(() => sale.Store)
-          : sale.Store
+    const resolvedStore = await getStoreById(storeID).catch(() => sale.Store)
     const displaySale = { ...sale, Store: resolvedStore }
     const products = sale?.SaleProducts ?? []
     if (!sale) return null
@@ -75,11 +72,6 @@ export default async function SingleSalePage({ params, searchParams }: PropsSale
         year: "numeric",
         timeZone: "America/Santiago",
     })
-
-    const storeForInfo = {
-        ...resolvedStore,
-        address: `${resolvedStore.location ?? ""} ${resolvedStore.address ?? ""}`.trim() || resolvedStore.address,
-    }
 
     const neto = adjustedTotal / 1.19
     const isSplitPayment = hasSplitSalePayment(sale)
@@ -127,7 +119,10 @@ export default async function SingleSalePage({ params, searchParams }: PropsSale
                     </h1>
                 </div>
                 <div className="space-y-6 pt-6">
-                    <StoreInfo store={storeForInfo} />
+                    <StoreInfo store={resolvedStore} />
+                    {(sale.receiver || sale.commerce?.origin === "WEB") && (
+                        <SaleCustomerInfo receiver={sale.receiver} commerce={sale.commerce} />
+                    )}
                     <SaleMainInfo
                         cantidadTotalProductos={cantidadTotalProductos}
                         fecha={fecha}
@@ -137,6 +132,7 @@ export default async function SingleSalePage({ params, searchParams }: PropsSale
                         total={adjustedTotal}
                         saleType={sale.saleType}
                         folio={sale.dte?.FOLIO}
+                        commerce={sale.commerce}
                     />
                     {sale.dte && (
                         <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">

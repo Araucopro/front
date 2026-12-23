@@ -10,15 +10,14 @@ export const getSalePaymentLabel = (
     sale: Pick<ISaleResponse, "payments" | "paymentType" | "commerce">,
     fallback = "Sin dato",
 ): string => {
+    if (sale.commerce?.origin === "WEB") return "Venta web"
+
     const names = sale.payments
         .map((payment) => payment.paymentMethod?.name || payment.paymentMethod?.code)
         .filter((name): name is string => Boolean(name))
 
     const uniqueNames = [...new Set(names)]
-    const provider = sale.commerce?.paymentProvider
-    const providerLabel = provider === "mercadopago" ? "Mercado Pago" : provider
-    const paymentLabel = uniqueNames.join(" + ") || sale.paymentType?.trim() || providerLabel || fallback
-    return sale.commerce?.origin === "WEB" ? `Venta web · ${paymentLabel}` : paymentLabel
+    return uniqueNames.join(" + ") || sale.paymentType?.trim() || fallback
 }
 
 export const getSalePaymentBreakdown = (
